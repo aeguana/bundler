@@ -24,26 +24,35 @@ bundler config is in `[tool.boost-suite]`:
 The suite uses CalVer: `2026.11.28`, then `2026.11.28.1` for a second release
 on the same day.
 
-# Release notes
+# Pilot notes
 
-Roundup writes the notes to `CHANGELOG.md`, the pilot PR and the GitHub
-release. They show one table row per updated application, then one line per
-new version: the `Reason` from the app's `CHANGELOG.yaml` (or the first line
-of `Description`), its tickets, and a flag if manual configuration is
-required.
+Roundup writes one file per pilot to `pilot-notes/<version>.md`. The same text
+goes into the pilot PR and the GitHub release. It has a summary, then each
+updated app with one line per new version: the `Reason` from the app's
+`CHANGELOG.yaml` (or the first line of `Description`), its tickets, and a flag
+if manual configuration is required.
 
-```md
-## Application updates
+The notes use only plain lines and `-` bullets, with no tables or headings, so
+you can paste the same text into Slack, Confluence or a GitHub comment.
 
-| Application | Extra | From | To |
-|---|---|---|---|
-| mdb | `mdb` | 1.26.10 | 1.30.3 |
+```text
+boost-suite 2026.11.25 · pilot Wednesday 25 November 2026
 
-### mdb 1.26.10 → 1.30.3
+7 apps updated, 9 new versions: vend-manager-v2, xy-cooler, jofemar, sanwo-relay, mdb, payter-psp, wallee
 
-- **1.30.3** Remove dev builds from production (PACK-2036)
-- **1.30.2** Add test for unexpected cashless SessionCancelRequest (PACK-1935)
+Manual configuration: none
+
+vend-manager-v2 1.23.1 → 1.23.3
+- 1.23.3 More resilient settings (PACK-2038)
+- 1.23.2 Handle nullable device number in send_error_to_vendlive (PACK-2052)
+
+xy-cooler 0.7.0 → 0.7.1
+- 0.7.1 Update the configurable ITEM_COLLECTION_TIMEOUT from 30 * n to a fixed 90 seconds
+...
 ```
+
+`pilot-notes/backtest/` holds example notes replayed from CodeArtifact data
+for June to November 2026. Those pilots did not happen.
 
 # Adding an application
 
@@ -59,7 +68,7 @@ required.
 
 1. `update-pins` runs `scripts/roundup.py`. It moves each extra to the latest
    non-pre-release version on CodeArtifact, sets the suite version and writes
-   the release notes. `scripts/check.sh` then resolves each extra. The job
+   `pilot-notes/<version>.md`. `scripts/check.sh` then resolves each extra. The job
    opens a `pilot/staging` PR.
 2. `run-HIL-test` and `integration-tests` run against that branch.
 3. `deploy-staging` waits for a reviewer to approve the `staging` environment.
@@ -79,7 +88,7 @@ Run `get_token` first, for the CodeArtifact credentials.
 | Command | Does |
 |---|---|
 | `just plan-roundup` | Show the pin changes and notes, write nothing |
-| `just roundup` | Bump the pins and `CHANGELOG.md`, no git |
+| `just roundup` | Bump the pins and write `pilot-notes/<version>.md`, no git |
 | `just bump mdb 1.30.3` | Pin one app by hand |
 | `just check` | Resolve each extra against CodeArtifact (aarch64 Linux) |
 | `just plan-template` | List the vendlive template updates the deploy would make |

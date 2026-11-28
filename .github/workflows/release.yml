@@ -1,7 +1,7 @@
 name: release
 
 # Publishes boost-suite to CodeArtifact when a new version reaches main, and
-# makes a GitHub release with that version's notes from CHANGELOG.md.
+# makes a GitHub release with that version's notes from pilot-notes/.
 # A version that is already on CodeArtifact is skipped (uv publish --check-url).
 
 on:
@@ -58,10 +58,5 @@ jobs:
             echo "Release $version exists."
             exit 0
           fi
-          # This version's section of CHANGELOG.md, without its heading.
-          awk -v h="# boost-suite $version" '
-            $0 == h { on = 1; next }
-            on && /^# boost-suite / { exit }
-            on' CHANGELOG.md > notes.md
           gh release create "$version" --title "boost-suite $version" \
-            --notes-file notes.md --target "$GITHUB_SHA" dist/*
+            --notes-file "pilot-notes/$version.md" --target "$GITHUB_SHA" dist/*
