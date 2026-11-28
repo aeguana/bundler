@@ -1,8 +1,13 @@
+# vendlive deployment templates that the pilot points at manifest.toml.
+# Format is boost-devops' templates config. Set `ids` per environment to pin a
+# template when its name is ambiguous (find them with lookup-deployment-template).
 templates:
-    - account: "Boost inc"
-      name: "Test Packages Devops Template"
-    - ids:
-        staging: 830
-        # production: 950
-      account: "Boost inc"
-      name: "Copy of Test Packages Devops Template"
+  test-packages-devops:
+    account: "Boost inc"
+    name: "Test Packages Devops Template"
+  # copy-test-packages-devops:
+  #   ids:
+  #     staging: 830
+  #     # production: 950
+  #   account: "Boost inc"
+  #   name: "Copy of Test Packages Devops Template"
