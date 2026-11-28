@@ -50,8 +50,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
 
       # GH_TOKEN reads each app repo's CHANGELOG.yaml for the release notes.
-      - name: Bump pins and write release notes
-        run: scripts/roundup.py --notes "${RUNNER_TEMP}/release_notes.md"
+      - name: Bump pins and write pilot notes
+        run: scripts/roundup.py
         env:
           GH_TOKEN: ${{ secrets.CHANGELOG_READ_TOKEN }}
 
@@ -59,12 +59,13 @@ jobs:
 
       - name: Build PR body
         run: |
+          version=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
           {
-            cat "${RUNNER_TEMP}/release_notes.md"
+            cat "pilot-notes/$version.md"
             echo
             echo "Approve the \`staging\` deployment in the pilot run to deploy. Merge to publish boost-suite."
           } > "${RUNNER_TEMP}/pr_body.md"
-          echo "VERSION=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)" >> "$GITHUB_ENV"
 
       - uses: peter-evans/create-pull-request@v7
         with:

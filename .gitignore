@@ -1,5 +1,4 @@
 .env
 keys
 dist/
-release_notes.md
 __pycache__/

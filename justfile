@@ -15,9 +15,9 @@ bump package version:
     sed -i.bak -E 's|"({{package}})==[^";]+|"\1=={{version}}|' pyproject.toml && rm pyproject.toml.bak
     @grep -E '"{{package}}==' pyproject.toml
 
-# Move every extra to its latest CodeArtifact release and write the notes, no git
+# Move every extra to its latest CodeArtifact release and write pilot-notes/<version>.md, no git
 roundup:
-    ./scripts/roundup.py --notes /dev/stdout
+    ./scripts/roundup.py
 
 # Show what roundup would change, without writing files
 plan-roundup:
