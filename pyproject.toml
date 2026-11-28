@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "boost-suite"
+version = "2026.11.28"
+description = "Boost vending applications. Install one per extra: boost-suite[mdb]."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+# One extra per application. scripts/roundup.py moves these pins to the latest
+# release on CodeArtifact; `just bump` sets one by hand.
+[project.optional-dependencies]
+# general
+vend-manager-v2 = ["vend-manager-v2==1.20.0"]
+# dispenses
+sandenvendo = ["sandenvendo==1.8.2"]
+sandenvendo-linux = ["sandenvendo-linux==1.0.0"]
+boostbox-generic = ["boostbox-generic==1.0.6"]
+xy-cooler = ["xy-cooler==0.4.3"]
+jofemar = ["jofemar==1.5.5"]
+thermometer-rs232 = ["thermometer-rs232==2.2.5"]
+sanwo-relay = ["sanwo-relay==1.4.2"]
+tcn = ["tcn==1.0.1"]
+# payment
+evis-frame = ["evis-frame==1.4.4"]
+mdb = ["mdb==1.26.10"]
+payter-psp = ["payter-psp==1.10.1"]
+worldline-tim = ["worldline-tim==1.0.1"]
+wallee = ["wallee==1.5.5"]
+nayax-emv = ["nayax-emv==0.11.6"]
+# PoS and vendcore, pinned by hand (see README)
+core = ["digitalvendtouchglobal==2.8.56", "digitalvendcore==4.247.1"]
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true  # metadata only: the wheel ships no code
+
+[[tool.uv.index]]
+name = "boostinc"
+url = "https://boostinc-dev-595687988867.d.codeartifact.eu-west-1.amazonaws.com/pypi/boostinc-dev/simple/"
+publish-url = "https://boostinc-dev-595687988867.d.codeartifact.eu-west-1.amazonaws.com/pypi/boostinc-dev/"
+
+# --- bundler config, read by scripts/ -------------------------------------
+
+[tool.boost-suite.codeartifact]
+domain = "boostinc-dev"
+owner = "595687988867"
+region = "eu-west-1"
+repository = "boostinc-dev"
+
+# Per extra: the GitHub repo whose CHANGELOG.yaml (or `changelog` file) feeds
+# the release notes, and the vendlive package names the deploy points at the
+# pinned version.
+# manual = true: roundup does not move the pins.
+[tool.boost-suite.apps]
+vend-manager-v2 = { repo = "aeguana/vend_manager_v2", vendlive = ["vend_manager_v2"] }
+sandenvendo = { repo = "aeguana/sandenvendo", vendlive = ["sandenvendo"] }
+sandenvendo-linux = { repo = "aeguana/sandenvendo_linux", vendlive = ["sandenvendo_linux"] }
+boostbox-generic = { repo = "aeguana/boostbox_generic_dispense", vendlive = ["boostbox_generic_dispense"] }
+xy-cooler = { repo = "aeguana/xy_cooler", changelog = "changelog.yaml", vendlive = ["xy_cooler"] }
+jofemar = { repo = "aeguana/jofemar_jsd_connect", vendlive = ["jofemar_jsd_connect", "jofemar_jsd_connect_v2"] }
+thermometer-rs232 = { repo = "aeguana/thermometer_rs232", vendlive = ["thermometer_rs232", "thermometer_rs232_boostbox"] }
+sanwo-relay = { repo = "aeguana/sanwo_relay", vendlive = ["sanwo_relay"] }
+tcn = { repo = "aeguana/tcn", changelog = "CHANGELOG.yml", vendlive = ["tcn"] }
+evis-frame = { repo = "aeguana/evis_frame", vendlive = ["evis_frame"] }
+mdb = { repo = "aeguana/mdb", vendlive = ["mdb"] }
+payter-psp = { repo = "aeguana/payter_psp", vendlive = ["payter_psp"] }
+worldline-tim = { repo = "aeguana/worldline_tim", vendlive = ["worldline_tim"] }
+wallee = { repo = "aeguana/wallee", vendlive = ["wallee"] }
+nayax-emv = { repo = "aeguana/nayax_emv", vendlive = ["nayax-emv"] }
+core = { repo = "aeguana/aeguana_standard", manual = true }

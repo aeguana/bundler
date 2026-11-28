@@ -1,9 +1,10 @@
 name: pilot
 
-# Moves every submodule to its latest release tag, bumps the matching
-# manifest.toml pins and opens (or refreshes) a PR from pilot/staging. After
-# the QA tests, deploy-staging waits for approval on the `staging` environment.
-# Production will get its own environment and gated job once staging is proven.
+# Moves every boost-suite extra to its app's latest release on CodeArtifact,
+# bumps the suite's CalVer and opens (or refreshes) a PR from pilot/staging
+# with the release notes. After the QA tests, deploy-staging waits for
+# approval on the `staging` environment. Merging the PR publishes boost-suite
+# (release.yml).
 #
 # Trigger with `just pilot` or from the Actions tab.
 
@@ -13,6 +14,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  id-token: write # AWS OIDC for CodeArtifact
 
 concurrency:
   group: pilot
@@ -20,50 +22,56 @@ concurrency:
 
 env:
   BRANCH: pilot/staging
+  AWS_REGION: eu-west-1
+  CA_DOMAIN: boostinc-dev
+  CA_OWNER: "595687988867"
 
 jobs:
-  update-manifest:
+  update-pins:
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.head.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
 
-      # One machine-user key, or one deploy key per submodule repo with the
-      # repo URL as the key comment (see README).
-      - uses: webfactory/ssh-agent@v0.9.0
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
-          ssh-private-key: ${{ secrets.SUBMODULE_SSH_KEYS }}
+          role-to-assume: ${{ vars.CODEARTIFACT_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
 
-      - run: git submodule update --init
+      - name: CodeArtifact token
+        run: |
+          token=$(aws codeartifact get-authorization-token --domain "$CA_DOMAIN" \
+            --domain-owner "$CA_OWNER" --query authorizationToken --output text)
+          echo "::add-mask::$token"
+          echo "UV_INDEX_BOOSTINC_USERNAME=aws" >> "$GITHUB_ENV"
+          echo "UV_INDEX_BOOSTINC_PASSWORD=$token" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
 
-      - run: pip install pyyaml
-
-      - name: Bump submodules and manifest
+      # GH_TOKEN reads each app repo's CHANGELOG.yaml for the release notes.
+      - name: Bump pins and write release notes
         run: scripts/roundup.py --notes "${RUNNER_TEMP}/release_notes.md"
+        env:
+          GH_TOKEN: ${{ secrets.CHANGELOG_READ_TOKEN }}
 
-      - run: scripts/check_manifest.sh
+      - run: scripts/check.sh
 
       - name: Build PR body
         run: |
           {
-            echo "Submodules moved to their latest release tags."
-            echo
             cat "${RUNNER_TEMP}/release_notes.md"
             echo
-            echo "Approve the \`staging\` deployment in the pilot run to deploy. Merge to promote."
+            echo "Approve the \`staging\` deployment in the pilot run to deploy. Merge to publish boost-suite."
           } > "${RUNNER_TEMP}/pr_body.md"
+          echo "VERSION=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)" >> "$GITHUB_ENV"
 
       - uses: peter-evans/create-pull-request@v7
         with:
           branch: ${{ env.BRANCH }}
           base: main
-          title: "pilot: submodule roundup"
-          commit-message: "pilot: bump submodules to latest release tags"
+          title: "boost-suite ${{ env.VERSION }}"
+          commit-message: "boost-suite ${{ env.VERSION }}: bump apps to latest releases"
           body-path: ${{ runner.temp }}/pr_body.md
           committer: github-actions[bot] <41898283+github-actions[bot]@users.noreply.github.com>
           author: github-actions[bot] <41898283+github-actions[bot]@users.noreply.github.com>
@@ -75,33 +83,54 @@ jobs:
         run: echo "sha=$(git ls-remote origin "refs/heads/${BRANCH}" | cut -f1)" >> "$GITHUB_OUTPUT"
 
   run-HIL-test:
-    needs: update-manifest
-    if: needs.update-manifest.outputs.sha != ''
+    needs: update-pins
+    if: needs.update-pins.outputs.sha != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.update-manifest.outputs.sha }}
+          ref: ${{ needs.update-pins.outputs.sha }}
       - run: scripts/hil_test.sh
 
   integration-tests:
-    needs: update-manifest
-    if: needs.update-manifest.outputs.sha != ''
+    needs: update-pins
+    if: needs.update-pins.outputs.sha != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.update-manifest.outputs.sha }}
+          ref: ${{ needs.update-pins.outputs.sha }}
       - run: scripts/integration_tests.sh
 
   # The approval gate is the `staging` environment's required reviewers,
-  # configured in repo Settings > Environments.
+  # configured in repo Settings > Environments. Once approved, points the
+  # templates in deployment_templates.yaml at the PR's pins on vendlive
+  # staging. VENDLIVE_API_TOKEN_STAGING is a `staging` environment secret, so
+  # it only reaches this job after approval.
   deploy-staging:
-    needs: [update-manifest, run-HIL-test, integration-tests]
+    needs: [update-pins, run-HIL-test, integration-tests]
     runs-on: ubuntu-latest
     environment: staging
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.update-manifest.outputs.sha }}
+          ref: ${{ needs.update-pins.outputs.sha }}
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.CODEARTIFACT_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: CodeArtifact token
+        run: |
+          token=$(aws codeartifact get-authorization-token --domain "$CA_DOMAIN" \
+            --domain-owner "$CA_OWNER" --query authorizationToken --output text)
+          echo "::add-mask::$token"
+          echo "UV_INDEX_BOOSTINC_USERNAME=aws" >> "$GITHUB_ENV"
+          echo "UV_INDEX_BOOSTINC_PASSWORD=$token" >> "$GITHUB_ENV"
+
+      - uses: astral-sh/setup-uv@v6
+
       - run: scripts/deploy.sh staging
+        env:
+          VENDLIVE_API_TOKEN_STAGING: ${{ secrets.VENDLIVE_API_TOKEN_STAGING }}

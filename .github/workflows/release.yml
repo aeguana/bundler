@@ -1,0 +1,67 @@
+name: release
+
+# Publishes boost-suite to CodeArtifact when a new version reaches main, and
+# makes a GitHub release with that version's notes from CHANGELOG.md.
+# A version that is already on CodeArtifact is skipped (uv publish --check-url).
+
+on:
+  push:
+    branches: [main]
+    paths: [pyproject.toml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write # AWS OIDC for CodeArtifact
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.CODEARTIFACT_ROLE_ARN }}
+          aws-region: eu-west-1
+
+      - name: CodeArtifact token
+        run: |
+          token=$(aws codeartifact get-authorization-token --domain boostinc-dev \
+            --domain-owner 595687988867 --query authorizationToken --output text)
+          echo "::add-mask::$token"
+          {
+            echo "UV_INDEX_BOOSTINC_USERNAME=aws"
+            echo "UV_INDEX_BOOSTINC_PASSWORD=$token"
+            echo "UV_PUBLISH_USERNAME=aws"
+            echo "UV_PUBLISH_PASSWORD=$token"
+          } >> "$GITHUB_ENV"
+
+      - uses: astral-sh/setup-uv@v6
+
+      - run: scripts/check.sh
+
+      - run: uv build
+
+      - run: uv publish --index boostinc
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "Release $version exists."
+            exit 0
+          fi
+          # This version's section of CHANGELOG.md, without its heading.
+          awk -v h="# boost-suite $version" '
+            $0 == h { on = 1; next }
+            on && /^# boost-suite / { exit }
+            on' CHANGELOG.md > notes.md
+          gh release create "$version" --title "boost-suite $version" \
+            --notes-file notes.md --target "$GITHUB_SHA" dist/*

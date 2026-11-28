@@ -1,51 +1,116 @@
 # bundler
 
-This project automates updating deployment templates `manifest.toml`
-and keeps the changes tracked through a config-as-code style
-canary deployment system. It is built on CICD + scripts which update
-vendlive.
+Builds `boost-suite`, one Python meta package for every Boost application.
+Each application is an optional extra. The extra pins one release from
+CodeArtifact:
 
-# Updates
+```sh
+pip install "boost-suite[mdb]"          # only mdb, at the suite's pinned version
+uv pip install "boost-suite[nayax-emv]"
+```
 
-A pipeline can be run to update all the submodules and gather the changes
-to update pilot manifest. From this, a deployment template can be created
-and a set of release notes can be made.
+Install one application per environment. Applications pin different
+`base-package` versions, so most extras cannot be installed together.
 
-Once the pilot is concluded, the pilot can be "promoted" to the stable
-manifest through a pipeline
+`pyproject.toml` holds the pins in `[project.optional-dependencies]`. The
+bundler config is in `[tool.boost-suite]`:
 
-The version numbers can be manually managed instead of relying on CICD.
+- `codeartifact`: the domain and repository that holds the packages.
+- `apps.<extra>`: the GitHub `repo` that supplies the release notes, an
+  optional `changelog` file name (default `CHANGELOG.yaml`), the `vendlive`
+  package names for the deploy, and `manual = true` for pins that roundup must
+  not move.
 
-# Including projects in the bundler
+The suite uses CalVer: `2026.11.28`, then `2026.11.28.1` for a second release
+on the same day.
 
-Create a deployment ssh key that lets github actions update git submodule.
+# Release notes
 
-1. Add the repo as a submodule at a path matching its `manifest.toml` package
-   name: `git submodule add git@github.com:aeguana/<repo>.git <package>`.
-2. Give the `pilot` GitHub Action read access to it. Either add one
-   machine-user key to the `SUBMODULE_SSH_KEYS` secret, or create a deploy key
-   per repo with `just make-key`. It writes one key per submodule (with the
-   repo URL as the comment, so the agent picks the right key) to
-   `~/.ssh/bundler` and prints the `gh` commands that add each public key as a
-   read-only deploy key and set `SUBMODULE_SSH_KEYS`.
+Roundup writes the notes to `CHANGELOG.md`, the pilot PR and the GitHub
+release. They show one table row per updated application, then one line per
+new version: the `Reason` from the app's `CHANGELOG.yaml` (or the first line
+of `Description`), its tickets, and a flag if manual configuration is
+required.
+
+```md
+## Application updates
+
+| Application | Extra | From | To |
+|---|---|---|---|
+| mdb | `mdb` | 1.26.10 | 1.30.3 |
+
+### mdb 1.26.10 → 1.30.3
+
+- **1.30.3** Remove dev builds from production (PACK-2036)
+- **1.30.2** Add test for unexpected cashless SessionCancelRequest (PACK-1935)
+```
+
+# Adding an application
+
+1. Make sure the application publishes wheels to CodeArtifact.
+2. Add an extra: `my-app = ["my-app==1.0.0"]`.
+3. Add `my-app = { repo = "aeguana/my_app", vendlive = ["my_app"] }` to
+   `[tool.boost-suite.apps]`.
+4. Run `just check`.
 
 # Pilot (staging)
 
 `just pilot` (or Run workflow on the Actions tab) starts the `pilot` action:
 
-1. `update-manifest` checks each submodule out at its latest release tag, bumps
-   its pin and opens a `pilot/staging` PR with the CHANGELOG.yaml entries as
-   release notes.
+1. `update-pins` runs `scripts/roundup.py`. It moves each extra to the latest
+   non-pre-release version on CodeArtifact, sets the suite version and writes
+   the release notes. `scripts/check.sh` then resolves each extra. The job
+   opens a `pilot/staging` PR.
 2. `run-HIL-test` and `integration-tests` run against that branch.
-3. `deploy-staging` waits for a reviewer to approve the `staging` environment,
-   then deploys.
-4. Merge the PR to promote.
+3. `deploy-staging` waits for a reviewer to approve the `staging` environment.
+   It then runs boost-devops' `update-deployment-template` for each vendlive
+   package whose pin differs from `main`, against the templates in
+   `deployment_templates.yaml`.
+4. Merge the PR. The `release` action builds `boost-suite`, publishes it to
+   CodeArtifact and makes a GitHub release with the notes.
 
-One-time repo setup:
+Pins on a dev or local build (e.g. `2.8.56.dev12+abc1234`) are treated as set
+by hand. Roundup leaves them alone.
+
+## Local commands
+
+Run `get_token` first, for the CodeArtifact credentials.
+
+| Command | Does |
+|---|---|
+| `just plan-roundup` | Show the pin changes and notes, write nothing |
+| `just roundup` | Bump the pins and `CHANGELOG.md`, no git |
+| `just bump mdb 1.30.3` | Pin one app by hand |
+| `just check` | Resolve each extra against CodeArtifact (aarch64 Linux) |
+| `just plan-template` | List the vendlive template updates the deploy would make |
+| `just build` | Build the suite into `dist/` |
+
+## One-time repo setup
 
 - Settings > Actions > General: allow GitHub Actions to create pull requests.
-- Settings > Environments: create `staging` and add required reviewers. This is
-  the approval gate.
+- An AWS IAM role that GitHub OIDC can assume for this repo, with
+  `codeartifact:GetAuthorizationToken`, `ReadFromRepository`,
+  `ListPackageVersions`, `PublishPackageVersion` and `sts:GetServiceBearerToken`.
+  Put its ARN in the `CODEARTIFACT_ROLE_ARN` repo variable.
+- `CHANGELOG_READ_TOKEN` secret: a GitHub token (fine-grained PAT or GitHub
+  App) with read access to the contents of the application repos.
+- Settings > Environments: create `staging` and add required reviewers. This
+  is the approval gate. Add the `VENDLIVE_API_TOKEN_STAGING` secret to the
+  `staging` environment, so it is only released after approval.
+
+## Core packages
+
+The `core` extra pins the PoS (`digitalvendtouchglobal`) and vendcore
+(`digitalvendcore`). It is `manual`: a PoS build is tied to the vendcore it
+was built with, and the PoS wheel does not declare that dependency. Set both
+with `just bump`. `update-deployment-template` does not change core packages,
+so the deploy does not send them.
+
+## Vendlive packages not in the suite
+
+These vendlive packages have no CodeArtifact package, so they are not extras:
+`mdb_remote_upstream`, `sanwo_boostbox` and `bp`. Two other vendlive names
+share an extra's version: `jofemar_jsd_connect_v2` (extra `jofemar`) and
+`thermometer_rs232_boostbox` (extra `thermometer-rs232`).
 
 Production is not wired up yet; it will get its own environment and gated job.
-`just roundup` does step 1 locally without committing.
