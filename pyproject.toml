@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "boost-suite"
-version = "2026.11.28"
+version = "2026.12.1"
 description = "Boost vending applications. Install one per extra: boost-suite[mdb]."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,23 +14,23 @@ dependencies = []
 # release on CodeArtifact; `just bump` sets one by hand.
 [project.optional-dependencies]
 # general
-vend-manager-v2 = ["vend-manager-v2==1.20.0"]
+vend-manager-v2 = ["vend-manager-v2==1.23.3"]
 # dispenses
-sandenvendo = ["sandenvendo==1.8.2"]
-sandenvendo-linux = ["sandenvendo-linux==1.0.0"]
-boostbox-generic = ["boostbox-generic==1.0.6"]
-xy-cooler = ["xy-cooler==0.4.3"]
-jofemar = ["jofemar==1.5.5"]
-thermometer-rs232 = ["thermometer-rs232==2.2.5"]
-sanwo-relay = ["sanwo-relay==1.4.2"]
-tcn = ["tcn==1.0.1"]
+sandenvendo = ["sandenvendo==1.8.3"]
+sandenvendo-linux = ["sandenvendo-linux==2.6.8"]
+boostbox-generic = ["boostbox-generic==1.1.3"]
+xy-cooler = ["xy-cooler==0.7.1"]
+jofemar = ["jofemar==1.5.7"]
+thermometer-rs232 = ["thermometer-rs232==2.2.6"]
+sanwo-relay = ["sanwo-relay==2.2.0"]
+tcn = ["tcn==1.0.4"]
 # payment
 evis-frame = ["evis-frame==1.4.4"]
-mdb = ["mdb==1.26.10"]
-payter-psp = ["payter-psp==1.10.1"]
-worldline-tim = ["worldline-tim==1.0.1"]
-wallee = ["wallee==1.5.5"]
-nayax-emv = ["nayax-emv==0.11.6"]
+mdb = ["mdb==1.30.3"]
+payter-psp = ["payter-psp==1.12.2"]
+worldline-tim = ["worldline-tim==1.0.4"]
+wallee = ["wallee==1.5.12"]
+nayax-emv = ["nayax-emv==0.15.1"]
 # PoS and vendcore, pinned by hand (see README)
 core = ["digitalvendtouchglobal==2.8.56", "digitalvendcore==4.247.1"]
 
