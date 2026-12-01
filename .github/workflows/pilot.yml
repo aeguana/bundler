@@ -6,10 +6,18 @@ name: pilot
 # approval on the `staging` environment. Merging the PR publishes boost-suite
 # (release.yml).
 #
-# Trigger with `just pilot` or from the Actions tab.
+# Runs every second Tuesday at 14:30 Europe/London, starting 1 December
+# 2026. Also trigger with `just pilot` or from the Actions tab.
 
 on:
   workflow_dispatch:
+  # GitHub cron is UTC and has no "every 2 weeks". Both crons fire every
+  # Tuesday; the `when` job keeps the one that is 14:30 in London (13:30 UTC
+  # in BST, 14:30 UTC in GMT) on even weeks from 2026-12-01.
+  # Scheduled runs use the workflow file on main only.
+  schedule:
+    - cron: "30 13 * * 2"
+    - cron: "30 14 * * 2"
 
 permissions:
   contents: write
@@ -27,7 +35,28 @@ env:
   CA_OWNER: "595687988867"
 
 jobs:
+  when:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+        run: |
+          if [ "$EVENT" != schedule ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          offset=$(TZ=Europe/London date +%z)
+          weeks=$(( ($(date -u +%s) - $(date -u -d 2026-12-01 +%s)) / 604800 ))
+          want="30 14 * * 2"; [ "$offset" = "+0100" ] && want="30 13 * * 2"
+          go=false
+          [ "$CRON" = "$want" ] && [ $((weeks % 2)) -eq 0 ] && go=true
+          echo "London offset $offset, cron '$CRON', week $weeks: go=$go"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
   update-pins:
+    needs: when
+    if: needs.when.outputs.go == 'true'
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.head.outputs.sha }}

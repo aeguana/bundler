@@ -2,27 +2,28 @@
 
 These notes are examples. The pilots did not happen. Each file shows the notes
 `scripts/roundup.py` would have written if the pilot had run every second
-Wednesday, starting from the pins on Wednesday 27 May 2026.
+Tuesday at 14:30 (Europe/London), the same schedule as the `pilot` action,
+starting from the pins at 14:30 on Tuesday 19 May 2026.
 
-For each Wednesday, each app's pin is the newest stable version that
-CodeArtifact had published before 00:00 UTC that day. The changelog text is
-the text in each app repo on 28 November 2026, so some entries may read
+For each Tuesday, each app's pin is the newest stable version that
+CodeArtifact had published before 14:30 London time that day. The changelog
+text is the text in each app repo on 1 December 2026, so some entries may read
 differently from how they read on the day. jofemar and nayax-emv had no
-release on CodeArtifact on 27 May, so they show as `new` in their first pilot.
+release on CodeArtifact on 19 May, so they show as `new` in their first pilot.
 The core packages are pinned by hand and are not in the replay.
 
 | Pilot | File | Apps updated | Versions |
 | --- | --- | --- | --- |
-| Wed 25 Nov | [2026.11.25.md](2026.11.25.md) | 7 | 9 |
-| Wed 11 Nov | [2026.11.11.md](2026.11.11.md) | 7 | 19 |
-| Wed 28 Oct | [2026.10.28.md](2026.10.28.md) | 5 | 6 |
-| Wed 14 Oct | [2026.10.14.md](2026.10.14.md) | 10 | 14 |
-| Wed 30 Sep | [2026.9.30.md](2026.9.30.md) | 1 | 2 |
-| Wed 16 Sep | [2026.9.16.md](2026.9.16.md) | 7 | 18 |
-| Wed 2 Sep | [2026.9.2.md](2026.9.2.md) | 2 | 4 |
-| Wed 19 Aug | [2026.8.19.md](2026.8.19.md) | 5 | 21 |
-| Wed 5 Aug | [2026.8.5.md](2026.8.5.md) | 4 | 13 |
-| Wed 22 Jul | [2026.7.22.md](2026.7.22.md) | 9 | 19 |
-| Wed 8 Jul | [2026.7.8.md](2026.7.8.md) | 7 | 17 |
-| Wed 24 Jun | [2026.6.24.md](2026.6.24.md) | 5 | 16 |
-| Wed 10 Jun | [2026.6.10.md](2026.6.10.md) | 4 | 9 |
+| Tue 17 Nov | [2026.11.17.md](2026.11.17.md) | 8 | 18 |
+| Tue 3 Nov | [2026.11.3.md](2026.11.3.md) | 4 | 6 |
+| Tue 20 Oct | [2026.10.20.md](2026.10.20.md) | 10 | 17 |
+| Tue 6 Oct | [2026.10.6.md](2026.10.6.md) | 2 | 2 |
+| Tue 22 Sep | [2026.9.22.md](2026.9.22.md) | 5 | 10 |
+| Tue 8 Sep | [2026.9.8.md](2026.9.8.md) | 6 | 12 |
+| Tue 25 Aug | [2026.8.25.md](2026.8.25.md) | 6 | 12 |
+| Tue 11 Aug | [2026.8.11.md](2026.8.11.md) | 5 | 19 |
+| Tue 28 Jul | [2026.7.28.md](2026.7.28.md) | 5 | 12 |
+| Tue 14 Jul | [2026.7.14.md](2026.7.14.md) | 11 | 25 |
+| Tue 30 Jun | [2026.6.30.md](2026.6.30.md) | 6 | 16 |
+| Tue 16 Jun | [2026.6.16.md](2026.6.16.md) | 5 | 10 |
+| Tue 2 Jun | [2026.6.2.md](2026.6.2.md) | 4 | 14 |
