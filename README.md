@@ -52,7 +52,8 @@ xy-cooler 0.7.0 → 0.7.1
 ```
 
 `pilot-notes/backtest/` holds example notes replayed from CodeArtifact data
-for June to November 2026. Those pilots did not happen.
+for June to November 2026, on the same Tuesday 14:30 schedule. Those pilots
+did not happen.
 
 # Adding an application
 
@@ -64,7 +65,9 @@ for June to November 2026. Those pilots did not happen.
 
 # Pilot (staging)
 
-`just pilot` (or Run workflow on the Actions tab) starts the `pilot` action:
+The `pilot` action runs every second Tuesday at 14:30 Europe/London, from
+1 December 2026. `just pilot` (or Run workflow on the Actions tab) starts it
+by hand:
 
 1. `update-pins` runs `scripts/roundup.py`. It moves each extra to the latest
    non-pre-release version on CodeArtifact, sets the suite version and writes
